@@ -1,18 +1,16 @@
 # AI Analytics Agent – Software Requirements Specification
 
-**Project:** AI Analytics Agent  
-**Version:** 0.2.0  
-**Status:** Under Review  
-**Product Type:** AI-powered Data Analytics Platform  
+**Project:** AI Analytics Agent
+**Version:** 0.3.0
+**Status:** Technically Reviewed – Pending GitHub Approval
+**Product:** AI-powered Data Analytics Platform
 **Primary Domain:** Smart Water Management
-
----
 
 ## 1. Project Vision
 
 AI Analytics Agent is an AI-powered analytics platform that enables business users to interact with relational databases using natural language.
 
-The platform uses Large Language Models (LLMs) and an agent orchestration framework to translate business questions into SQL queries, validate and execute them securely, interpret results, and generate visualizations.
+The platform uses Large Language Models (LLMs) and LangGraph to translate business questions into SQL queries, validate and execute them securely, interpret results, and generate visualizations.
 
 The initial implementation will use the Smart Water Data Platform PostgreSQL database.
 
@@ -20,25 +18,25 @@ The initial implementation will use the Smart Water Data Platform PostgreSQL dat
 
 - Make structured data accessible to non-technical users.
 - Reduce manual SQL development.
-- Automate business intelligence workflows.
-- Provide reliable and explainable analytical insights.
-- Demonstrate a production-oriented integration of Data Engineering and Generative AI.
+- Automate analytical workflows.
+- Provide reliable and explainable data insights.
+- Demonstrate the integration of Data Engineering and Generative AI.
 
 ## 3. Target Users
 
 **Business Analysts**
 - Ask analytical questions without writing SQL.
 - Explore operational data.
-- Generate reports.
+- Generate analytical reports.
 
 **Operations Managers**
 - Monitor pumping station performance.
-- Analyze water flow and pressure.
-- Understand energy consumption.
+- Analyze water flow, pressure and energy consumption.
+- Understand operational trends.
 
 **Data Engineers**
 - Inspect generated SQL.
-- Verify data lineage and execution.
+- Verify database access and execution.
 - Monitor agent performance.
 
 ## 4. Functional Requirements
@@ -52,38 +50,42 @@ The initial implementation will use the Smart Water Data Platform PostgreSQL dat
 | FR-05 | Execute authorized read-only queries. | Must |
 | FR-06 | Return structured query results. | Must |
 | FR-07 | Interpret results using an LLM. | Must |
-| FR-08 | Generate visualizations. | Must |
-| FR-09 | Maintain conversational context. | Should |
+| FR-08 | Generate data visualizations. | Must |
+| FR-09 | Maintain short-term conversation context. | Must |
 | FR-10 | Log agent execution steps. | Must |
-| FR-11 | Handle invalid or ambiguous questions. | Must |
-| FR-12 | Allow users to inspect generated SQL. | Must |
+| FR-11 | Detect ambiguous or unsupported questions. | Must |
+| FR-12 | Display generated SQL in an expandable interface section. | Must |
+| FR-13 | Retry recoverable SQL errors with a bounded retry policy. | Must |
 
 ## 5. Non-Functional Requirements
 
-**NFR-01 – Security**
+### NFR-01 – Security
 - Use dedicated read-only database credentials.
 - Reject unauthorized SQL statements.
-- Prevent multiple-statement execution.
+- Reject multiple SQL statements.
+- Restrict access to approved schemas and tables.
 - Protect credentials using environment variables.
 - Apply query timeouts and result-size limits.
 
-**NFR-02 – Reliability**
+### NFR-02 – Reliability
 - Handle LLM and database errors gracefully.
-- Implement bounded retry mechanisms.
+- Implement bounded SQL correction attempts.
 - Never present failed queries as successful results.
+- Never retry rejected security violations.
 
-**NFR-03 – Maintainability**
+### NFR-03 – Maintainability
 - Follow modular architecture.
 - Apply separation of concerns.
-- Use type hints and structured configuration.
+- Use Python type hints and structured configuration.
 - Maintain automated tests.
 
-**NFR-04 – Performance**
+### NFR-04 – Performance
 - Target a response time below 15 seconds for simple analytical questions under normal conditions.
+- Apply a configurable 10-second database statement timeout initially.
+- Limit returned query results to 1,000 rows initially.
 - Measure LLM latency, database execution time and total response time separately.
-- Enforce configurable query timeouts.
 
-**NFR-05 – Observability**
+### NFR-05 – Observability
 - Implement structured application logging.
 - Track agent execution steps.
 - Monitor token usage and LLM costs.
@@ -95,23 +97,54 @@ The initial agent workflow will consist of:
 
 1. User Input
 2. Question Understanding
-3. Schema Retrieval
-4. SQL Generation
-5. SQL Validation
-6. SQL Execution
-7. Results Analysis
-8. Visualization Generation
-9. Final Response
+3. Ambiguity Detection
+4. Schema Retrieval
+5. SQL Generation
+6. SQL Validation
+7. SQL Execution
+8. Results Analysis
+9. Visualization Generation
+10. Final Response
 
 The workflow will be orchestrated using LangGraph.
 
-The agent must be able to stop execution when a query is invalid, unsafe or cannot be generated reliably.
+### 6.1 Ambiguity Handling
+
+When a question has multiple materially different interpretations, the agent must ask the user for clarification before generating SQL.
+
+The agent must not silently assume a business definition that could change the analytical result.
+
+### 6.2 SQL Visibility
+
+Generated SQL will be displayed in an expandable interface section.
+
+Users will be able to inspect the query used to produce their analytical results.
+
+### 6.3 SQL Error Handling
+
+- Allow an initial SQL execution attempt.
+- For recoverable SQL errors, allow up to two correction retries.
+- Total execution attempts must not exceed three.
+- Pass relevant error information to the SQL correction workflow.
+- Revalidate every corrected query before execution.
+- Never retry security violations.
+- Explain the error when the retry limit is reached.
+
+### 6.4 Conversation Memory
+
+The MVP will use short-term, session-scoped conversation memory.
+
+The agent must resolve references to previous questions when sufficient context is available.
+
+Conversation context must not be shared across unrelated user sessions.
+
+Long-term persistent memory is outside the initial MVP scope.
 
 ## 7. Database Requirements
 
-**Initial database:** Smart Water PostgreSQL database.
+Initial database: Smart Water PostgreSQL database.
 
-Expected business entities include:
+Expected entities include:
 
 - Pumping stations.
 - Sensor readings.
@@ -124,11 +157,11 @@ The AI Agent will use a separate database account with read-only permissions.
 
 ## 8. Security Requirements
 
-- Only SELECT statements are permitted.
+- Only authorized SELECT queries are permitted.
 - Reject INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE and other write operations.
 - Reject multiple SQL statements.
 - Restrict access to approved schemas and tables.
-- Enforce maximum execution time.
+- Enforce query execution timeouts.
 - Enforce maximum returned rows.
 - Protect against SQL injection and prompt injection.
 - Treat database contents as untrusted data.
@@ -147,7 +180,7 @@ The project must include a benchmark dataset containing:
 - Difficulty levels.
 - Expected behavior for invalid or ambiguous questions.
 
-Evaluation metrics will include:
+Evaluation metrics:
 
 - SQL execution accuracy.
 - Result correctness.
@@ -162,14 +195,17 @@ The MVP will be accepted when:
 
 1. Users can submit natural language questions.
 2. The agent retrieves relevant database schema information.
-3. Valid SQL queries are generated.
-4. Unsafe queries are rejected.
-5. Authorized queries execute successfully.
-6. Query results are interpreted correctly.
-7. At least one chart type is generated.
-8. Errors are handled without crashing the application.
-9. Automated tests cover the principal workflow.
-10. The application can run using documented setup instructions.
+3. Ambiguous questions trigger clarification.
+4. Valid SQL queries are generated.
+5. Unsafe queries are rejected before execution.
+6. Authorized queries execute successfully.
+7. Recoverable SQL errors follow the bounded retry policy.
+8. Query results are interpreted correctly.
+9. Generated SQL is inspectable by users.
+10. At least one chart type is generated.
+11. Conversation context is maintained within a session.
+12. Automated tests cover the principal workflow.
+13. The application can run using documented setup instructions.
 
 ## 11. Technology Stack
 
@@ -191,16 +227,17 @@ The MVP will be accepted when:
 
 ## 12. Project Scope
 
-**Included in MVP**
+### Included in MVP
 - PostgreSQL connectivity.
 - Natural language to SQL.
+- Schema retrieval.
 - Secure query execution.
 - Result interpretation.
 - Basic visualizations.
-- Conversational interface.
+- Session-scoped conversation memory.
 - Automated testing.
 
-**Future enhancements**
+### Future enhancements
 - Multi-agent orchestration.
 - Forecasting and anomaly detection.
 - Additional database connectors.
@@ -208,17 +245,23 @@ The MVP will be accepted when:
 - User authentication and role-based access.
 - Production monitoring and cloud deployment.
 
-## 13. Assumptions and Constraints
+## 13. Initial Technical Constraints
 
-- The Smart Water PostgreSQL database will be available.
-- The initial dataset will be suitable for analytical demonstrations.
-- An LLM API key will be configured through environment variables.
-- The first release will target a single database.
-- The system will not modify source data.
-- Performance targets are provisional and will be validated through testing.
+- Python 3.12 runtime.
+- One PostgreSQL database in the first release.
+- Smart Water dataset as the initial analytical domain.
+- LLM API key configured through environment variables.
+- Separate read-only database credentials.
+- Initial SQL timeout of 10 seconds.
+- Initial result limit of 1,000 rows.
+- Maximum of three total SQL execution attempts, including the initial attempt.
 
----
+## 14. Approval Status
 
-**Document owner:** AI Engineering Team  
-**Review status:** Pending technical approval  
-**Version:** 0.2.0
+**Requirements review:** Technically reviewed.
+
+**Architecture decisions:** Five decisions approved.
+
+**Next action:** Publish the revised requirements and architecture decision record through GitHub.
+
+**Document owner:** AI Engineering Team.
